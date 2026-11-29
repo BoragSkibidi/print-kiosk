@@ -49,10 +49,10 @@ active_low = true        # optocoupler pulls the pin LOW on each pulse
 [printer]
 out_dir = "./out"                  # "file" printer writes here
 usb_vendor = "04f9"                # Brother. Printer must be plugged in (lsusb). "" = skip the check
-cups_name = "PDF"                  # see `lpstat -p` ("PDF" = test printer from printer-driver-cups-pdf)
-color_options = ["print-color-mode=color"]
-bw_options = ["print-color-mode=monochrome", "ColorModel=Gray"]
-extra_options = ["fit-to-page", "media=A4"]   # short bond = Letter, long bond = Legal
+cups_name = "DCPT500W"             # see `lpstat -p`
+color_options = ["BRMonoColor=Color"]
+bw_options = ["BRMonoColor=Mono"]
+extra_options = ["fit-to-page", "PageSize=A4", "BRMediaType=Plain"]
 job_timeout_s = 600
 
 [scanner]
