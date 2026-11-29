@@ -142,7 +142,6 @@ const SCREENS = {
     <h2>Print from your phone</h2>
     ${err}
     ${body}
-    <div class="spacer"></div>
     <div class="row">${cancelBtn()}</div>`;
   },
 

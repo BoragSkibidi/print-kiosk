@@ -53,6 +53,13 @@ p {
 .spacer {
   flex: 1;
 }
+
+/* take all the space under the hint and center the button in it, down to the screen edge */
+.cancel-gap {
+  flex: 1;
+  align-items: center;
+  margin-bottom: -20px;    /* undo main's bottom padding so the box reaches the screen bottom */
+}
  
 button {
   font: inherit;
@@ -423,9 +430,10 @@ button.preview {
   height: 180px;
   image-rendering: pixelated;
 }
-.qr .small {
-  line-height: 1.3;
-  word-break: break-all;
+
+.small.hint {
+  padding-bottom: 0px;
+  margin-bottom: 0px;
 }
 .hint {
   text-align: center;
