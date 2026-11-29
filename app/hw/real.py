@@ -125,29 +125,33 @@ class SaneScanner:
         self.dpi = c["resolution"]
 
     def scan(self, out: Path, on_progress=None):
-        cmd = ["scanimage", "--format=png", f"--resolution={self.dpi}", "--progress", "-o", str(out)]
+        cmd = list(self.c.get("command", ["scanimage"]))
+        cmd += ["--format=png", f"--resolution={self.dpi}", "--progress"]
         if self.c.get("device"):
-            cmd[1:1] = ["-d", self.c["device"]]
+            cmd += ["-d", self.c["device"]]
         if self.c.get("mode"):
             cmd.append(f"--mode={self.c['mode']}")
-        # --progress writes "Progress: 42.1%" to stderr, separated by \r
-        p = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
-        killer = threading.Timer(180, p.kill)     # a stuck scanner must not hang the kiosk
-        killer.start()
-        tail, buf = b"", b""
-        try:
-            while chunk := p.stderr.read1(256):
-                buf += chunk
-                *parts, buf = re.split(rb"[\r\n]", buf)
-                for part in parts:
-                    m = re.match(rb"Progress: ([\d.]+)%", part)
-                    if m and on_progress:
-                        on_progress(float(m.group(1)))
-                    elif part.strip():
-                        tail = (tail + b" " + part.strip())[-200:]
-            p.wait()
-        finally:
-            killer.cancel()
-        if p.returncode != 0 or not out.exists():
+        # PNG comes out on stdout (the x86 chroot can't see our folders), we write it to `out`
+        # --progress writes "Progress: 42.1%" to stderr, separated by \r (Brother's backend sends none)
+        with open(out, "wb") as f:
+            p = subprocess.Popen(cmd, stdout=f, stderr=subprocess.PIPE)
+            killer = threading.Timer(180, p.terminate)   # terminate, not kill: sudo only forwards SIGTERM to scanimage
+            killer.start()
+            tail, buf = b"", b""
+            try:
+                while chunk := p.stderr.read1(256):
+                    buf += chunk
+                    *parts, buf = re.split(rb"[\r\n]", buf)
+                    for part in parts:
+                        m = re.match(rb"Progress: ([\d.]+)%", part)
+                        if m and on_progress:
+                            on_progress(float(m.group(1)))
+                        elif part.strip():
+                            tail = (tail + b" " + part.strip())[-200:]
+                p.wait()
+            finally:
+                killer.cancel()
+        if p.returncode != 0 or out.stat().st_size == 0:
+            out.unlink(missing_ok=True)
             raise RuntimeError("Scanner error: " + (tail + buf).decode(errors="replace").strip())
         return out

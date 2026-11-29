@@ -56,9 +56,10 @@ extra_options = ["fit-to-page", "PageSize=A4", "BRMediaType=Plain"]
 job_timeout_s = 600
 
 [scanner]
+command = ["sudo", "-n", "/usr/local/sbin/scanimage-x86"]
 device = ""        # "" = default. List with `scanimage -L`
 resolution = 150
-mode = "Color"     # "" to omit
+mode = ""          # "" = backend default (Brother gave RGB color)
 
 [usb]
 mount_roots = ["/run/media", "/media"]   # Arch: /run/media/<user>, Pi OS: /media/<user>
