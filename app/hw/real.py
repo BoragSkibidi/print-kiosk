@@ -60,7 +60,18 @@ class CupsPrinter:
         self.c = c
         self.name = c["cups_name"]
 
+    def _usb_present(self):
+        """Is a USB device from the printer's vendor plugged in? (CUPS keeps the queue
+        "idle" even when the printer is unplugged, so lpstat alone can't tell.)"""
+        vid = self.c.get("usb_vendor", "").lower()
+        if not vid:
+            return True                      # check off (network printer / PDF test queue)
+        return any(p.read_text().strip().lower() == vid
+                   for p in Path("/sys/bus/usb/devices").glob("*/idVendor"))
+
     def status(self):
+        if not self._usb_present():
+            return False, "Printer not connected"
         try:
             r = _run(["lpstat", "-l", "-p", self.name])
         except (OSError, subprocess.TimeoutExpired):

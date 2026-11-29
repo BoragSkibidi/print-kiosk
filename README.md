@@ -6,7 +6,6 @@ One customer at a time. Python + FastAPI backend, plain HTML kiosk UI.
 ## Layout
 
 ```
-config.toml              dev config (mock hardware). Prices live here.
 deploy/config.pi.toml    Pi config (real hardware)
 app/
   main.py                starts the kiosk server (127.0.0.1:8001)
@@ -25,7 +24,6 @@ deploy/                  systemd unit, hotspot setup (+ polkit rule), USB gadget
 tests/                   pytest: pricing + full flows with mock hardware
 var/                     state.json (paid amount) + ledger.log   (created at runtime)
 out/                     mock printer output                     (created at runtime)
-fake_usb/                acts as a plugged-in flash drive in dev
 ```
 
 ## Run on Arch (dev)
@@ -142,9 +140,8 @@ nmcli con down kiosk-hotspot
 then `sudo systemctl restart polkit`.
 
 ### 6. Backend service (real hardware)
-The app reads `config.toml` (simulated hardware) unless `KIOSK_CONFIG` says otherwise. Running
-`.venv/bin/python -m app.main` by hand therefore always uses the mocks; the service uses
-`deploy/config.pi.toml` (`coin = "gpio"`, `printer = "cups"`, `scanner = "sane"`, `hotspot = "nmcli"`).
+There is one config, `deploy/config.pi.toml` (prices live here too). The service and a hand-run
+`.venv/bin/python -m app.main` both use it; the service is the way to run it (`coin = "gpio"`, `printer = "cups"`, `scanner = "sane"`, `hotspot = "nmcli"`).
 ```sh
 sudo cp deploy/kiosk-print.service /etc/systemd/system/
 sudo systemctl daemon-reload
@@ -177,7 +174,7 @@ Remount after a PC reboot or unplugging the Pi. VS Code can use Remote-SSH inste
 | `ModuleNotFoundError: gpiozero` in the service log | venv without system packages, see step 4. |
 | Kiosk says **CUPS not responding** / out of service | CUPS not installed or not running (`which lpstat`), see step 3. Printer missing -> "Printer not found". |
 | Phone joins the Wi-Fi but the page won't load | Turn off mobile data on the phone, stay on the kiosk Wi-Fi. If an old setup installed `/etc/NetworkManager/dnsmasq-shared.d/kiosk-captive.conf`, re-run `hotspot.sh` (it removes it). |
-| No Wi-Fi on the phone, log says `mock hotspot up` | App started by hand with `config.toml`. Use the service (step 6). |
+| Kiosk says **Printer not connected** | Brother not on USB (`lsusb \| grep 04f9`). Testing with the PDF queue only: `usb_vendor = ""` in `config.pi.toml`. |
 | `Not authorized to control networking` | polkit rule broken, see step 5. |
 | `ls ~/pi` gives an `--icons` error | `ls` is aliased to eza; use `command ls ~/pi`. |
 
@@ -185,7 +182,7 @@ Remount after a PC reboot or unplugging the Pi. VS Code can use Remote-SSH inste
 ```sh
 sudo systemctl stop kiosk-print
 .venv/bin/python -m pytest -q
-.venv/bin/python -m app.main            # config.toml: mock coin / printer / scanner / hotspot
+.venv/bin/python -m app.main            # set [hardware] to mock in a copy of config.pi.toml + KIOSK_CONFIG
 ```
 Mock coins: keys **1**, **5**, **0** (=P10) on the kiosk page, or
 `curl -XPOST localhost:8001/api/dev/coin -H 'content-type: application/json' -d '{"value":5}'`.

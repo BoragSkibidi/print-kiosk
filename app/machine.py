@@ -256,6 +256,8 @@ class Machine:
     def usb_open(self):
         with self.lock:
             self._require("idle")
+            if not usb.drives(self.cfg):
+                raise MachineError("Plug in a flash drive first")
             self._set("usb")
 
     def usb_files(self):
@@ -495,7 +497,7 @@ class Machine:
 
     def _tick(self):
         now = time.monotonic()
-        if now - self._last_check > 10 and self.screen in ("idle", "out_of_service"):
+        if now - self._last_check > 3 and self.screen in ("idle", "out_of_service"):
             self._last_check = now
             ok, msg = self.printer.status()            # subprocess, keep it outside the lock
             with self.lock:
