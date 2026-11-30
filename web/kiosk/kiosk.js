@@ -10,18 +10,35 @@ let usbPresent = null;
 let selPage = 0;       // scanned page shown in the preview (0-based)
 let seenScans = 0;     // page count last drawn, to jump to a newly scanned page
 let seenJob = null;    // job id last drawn on "choose", to start each job at page 1
+let lastUsbPresent = null;
+
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const peso = n => "₱" + n;
 
-function toast(msg) {
+function toast(msg, color = "#b00020", text = "#fff", border = "2px solid #fff") {
   $toast.textContent = msg; $toast.hidden = false;
+  $toast.style.background = color;
+  $toast.style.color = text;
+  $toast.style.border = border;
   clearTimeout(toast.t); toast.t = setTimeout(() => $toast.hidden = true, 3500);
 }
 
 function clearToast() {
   clearTimeout(toast.t);
   $toast.hidden = true;
+}
+
+function checkUsbToast(state) {
+  if (lastUsbPresent !== null && state.usb_present !== lastUsbPresent) {
+    toast(
+      state.usb_present ? "USB flash drive connected" : "USB flash drive removed",
+      state.usb_present ? "#ffe066" : "#b00020",
+      state.usb_present ? "#000" : "#fff",
+      state.usb_present ? "2px solid #000" : "2px solid #fff"
+    );
+  }
+  lastUsbPresent = state.usb_present;
 }
 
 async function api(path, body) {
@@ -452,6 +469,7 @@ async function poll() {
     if (!r.ok) throw new Error(r.status);
     S = await r.json();
     draw();
+    checkUsbToast(S);
   } catch {
     const offlineKey = S ? "offline:reconnect" : "offline:start";
     if (drawn !== offlineKey) {
