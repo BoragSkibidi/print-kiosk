@@ -4,6 +4,7 @@ const $paid = document.getElementById("paid");
 const $toast = document.getElementById("toast");
 let S = null;          // last state from the server
 let drawn = "";        // what is on screen, to avoid redrawing every poll
+let drawnScreen ="";
 let usbFiles = null;   // file list while on the "usb" screen
 let usbPresent = null;
 let selPage = 0;       // scanned page shown in the preview (0-based)
@@ -16,6 +17,11 @@ const peso = n => "₱" + n;
 function toast(msg) {
   $toast.textContent = msg; $toast.hidden = false;
   clearTimeout(toast.t); toast.t = setTimeout(() => $toast.hidden = true, 3500);
+}
+
+function clearToast() {
+  clearTimeout(toast.t);
+  $toast.hidden = true;
 }
 
 async function api(path, body) {
@@ -250,7 +256,8 @@ const SCREENS = {
         ${cancelBtn()}
         <button class="primary" data-act="confirm" ${s.enough ? "" : "disabled"}>
           ${isPrint ? "Print" : "Save to flash drive"}</button>
-      </div>`);
+      </div>
+    `);
   },
 
   printing: s => loader("Printing...",
@@ -303,6 +310,11 @@ const SCREENS = {
 
 function draw(force) {
   if (!S) return;
+
+  if (S.screen !== drawnScreen) {
+    clearToast();
+    drawnScreen = S.screen;
+  }
   
   if (V && S.screen !== V.screen) closeViewer();            // timed out / cancelled under the viewer
   
