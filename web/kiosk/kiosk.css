@@ -1,4 +1,9 @@
-* { box-sizing: border-box; margin: 0; padding: 0; }
+* { 
+  box-sizing: border-box; 
+  margin: 0; 
+  padding: 0;
+}
+
 html, body {
   width: 800px;
   height: 480px;
@@ -9,7 +14,6 @@ html, body {
   color: #111;
   user-select: none;
   -webkit-user-select: none;
-  touch-action: manipulation;
 }
  
 main {
@@ -34,6 +38,21 @@ p {
 .small {
   font-size: 16px;
   color: #444;
+}
+
+.pricing-row {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: space-evenly;
+  
+}
+
+.print-prices,
+.scan-prices {
+  display: flex;
+  flex-direction: column;
+  gap: 0px;
 }
  
 .big {

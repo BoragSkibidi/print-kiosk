@@ -107,10 +107,21 @@ const SCREENS = {
       <button data-act="copy">Photo Copy</button>
       <button data-act="scanusb" class="${s.usb_present ? "" : "dim"}">Scan to USB drive</button>
     </div>
-    <p class="small">${peso(s.prices.color.pesos)} = up to ${s.prices.color.pages} colored pages &nbsp;|&nbsp;
-      ${peso(s.prices.bw.pesos)} = up to ${s.prices.bw.pages} black and white pages.
-      Scan to flash drive: ${peso((s.prices.scan || s.prices.bw).pesos)} = up to ${(s.prices.scan || s.prices.bw).pages} pages.
-      Scanning is free, pay only to print or save. No change given. Files are deleted after printing.</p>`,
+    <div class="pricing-row">
+      <div class="print-prices">
+        <p class="small">${peso(s.prices.color.pesos)} = up to ${s.prices.color.pages} colored.</p>
+        <p class="small">${peso(s.prices.bw.pesos)} = up to ${s.prices.bw.pages} non-colored.</p>
+      </div>
+      <div class="scan-prices">
+        <p class="small">Scan to flash drive: ${peso((s.prices.scan || s.prices.bw).pesos)} = up to ${(s.prices.scan || s.prices.bw).pages} pages.</p>
+        <p class="small">Scanning is free, pay only to print or save.</p>
+      </div>
+      <div class=print-prices>
+        <p class="small">Files are deleted after printing.</p>
+        <p class="small">No change given.</p>
+      </div>
+    </div>
+  `,
 
   phone_wait: s => {
     const ph = s.phone;
@@ -292,12 +303,16 @@ const SCREENS = {
 
 function draw(force) {
   if (!S) return;
+  
   if (V && S.screen !== V.screen) closeViewer();            // timed out / cancelled under the viewer
+  
   if (S.screen === "usb" && usbPresent !== S.usb_present) {   // drive plugged in / removed
     usbPresent = S.usb_present;
     if (S.usb_present) { loadUsb(); return; }
   }
+  
   if (S.screen !== "usb") usbPresent = null;
+
   if (S.screen === "scan_review") {
     if (S.scans !== seenScans) selPage = S.scans - 1;     // new page -> show it
     selPage = Math.max(Math.min(selPage, S.scans - 1), 0);
@@ -306,13 +321,25 @@ function draw(force) {
     if (S.job.id !== seenJob) { seenJob = S.job.id; selPage = 0; }   // new job -> page 1
     selPage = Math.min(Math.max(selPage, 0), S.job.pages - 1);
   } else if (S.screen !== "scanning") { seenScans = 0; selPage = 0; seenJob = null; }
+  
   const key = JSON.stringify(S) + (S.screen === "usb" ? JSON.stringify(usbFiles) : "") + "|" + selPage;
   if (!force && key === drawn) return;
   drawn = key;
   $paid.textContent = S.paid > 0 && S.screen !== "choose" ? "Inserted " + peso(S.paid) : "";
+
+  if (!force && S.screen === "scanning" && S.progress !== null) {
+    const fill = $app.querySelector(".bar:not(.busy) > div");
+    if (fill) {
+      fill.style.width = `${S.progress}%`;
+      $app.querySelector(".bar + .small").textContent = `${S.progress}%`;
+      return;
+    }
+  }
+
   const strip = $app.querySelector(".strip"), top = strip ? strip.scrollTop : 0;
   $app.innerHTML = (SCREENS[S.screen] || (() => `<p>${esc(S.screen)}</p>`))(S);
   const strip2 = $app.querySelector(".strip");               // keep the strip where it was
+  
   if (strip2) { strip2.scrollTop = top; strip2.querySelector(".selected")?.scrollIntoView({block: "nearest"}); }
 }
 
@@ -414,12 +441,15 @@ async function poll() {
     S = await r.json();
     draw();
   } catch {
+    const offlineKey = S ? "offline:reconnect" : "offline:start";
+    if (drawn !== offlineKey) {
+      $app.innerHTML = S ? loader("Reconnecting...", "The machine will be back in a moment.")
+                         : loader("Starting...", "Getting the machine ready.");
+      drawn = offlineKey;
+    }
     // never had state: the backend is still starting. Had state: we lost it (restart / crash).
-    $app.innerHTML = S ? loader("Reconnecting...", "The machine will be back in a moment.")
-                       : loader("Starting...", "Getting the machine ready.");
     $paid.textContent = "";
     if (V) { V = null; $viewer.hidden = true; }
-    drawn = "";
   }
 }
 (async function loop() { await poll(); setTimeout(loop, 500); })();
