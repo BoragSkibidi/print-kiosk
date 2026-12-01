@@ -3,8 +3,8 @@
 
 [price]
 # pesos per block, pages per block. A job costs pesos * ceil(pages / pages_per_block).
-color = { pesos = 5, pages = 5 }
-bw    = { pesos = 5, pages = 10 }
+color = { pesos = 6, pages = 1 }
+bw    = { pesos = 3, pages = 1 }
 # Scan to USB costs the same as bw. Add  scan = { pesos = .., pages = .. }  to override.
 # Scanning and rescanning are free; you only pay to print or save.
 
