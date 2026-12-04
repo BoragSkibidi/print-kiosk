@@ -166,6 +166,22 @@ Open `~/pi` in nvim / any IDE. Run git, tests and the service on the Pi (over SS
 After editing Python: `sudo systemctl restart kiosk-print`. HTML / JS / CSS: refresh the browser.
 Remount after a PC reboot or unplugging the Pi. VS Code can use Remote-SSH instead.
 
+### 8. Debug and Modify from the PC
+Connect: 
+```sh
+ssh kiosk@10.55.0.1
+```
+Edit the config.pi.toml
+```sh
+cd print-kiosk/deploy/kiosk/
+nano config.pi.toml
+```
+Check status:
+```sh
+journalctl -fu kiosk-print -u kiosk-cage
+```
+
+
 ### Troubleshooting (all seen on this machine)
 | Symptom | Cause / fix |
 |---|---|
@@ -207,15 +223,11 @@ If `--mode=Color` errors, run `scanimage -A` to see your scanner's option names.
 
 **Coin acceptor (`coin = "gpio"`, Pi only)**
 - Program the acceptor so P1 = 1 pulse, P5 = 5 pulses, P10 = 10 pulses (`pesos_per_pulse = 1`).
-- Wiring (optocoupler PC817):
+- Wiring (NOTE: Make sure that the wires are securely attached before powering the coin acceptor
+  ```sh
+  Coin acceptor signal (White)  ->  Pi GPIO23 (pin 16)
+  Coin acceptor GND (Black)     ->  Pi GND (pin 14)
   ```
-  12V side:  acceptor COIN signal -> 1k resistor -> PC817 pin 1 (anode)
-             PC817 pin 2 (cathode) -> acceptor GND
-             (if the signal is open-collector: 12V -> 1k -> pin 1, pin 2 -> COIN signal)
-  Pi side:   PC817 pin 4 (collector) -> GPIO17 (pin 11)
-             PC817 pin 3 (emitter)   -> Pi GND (pin 9)
-  ```
-  Do not join the two grounds. Check the pulse voltage with a multimeter first.
 - Watch it: `journalctl -u kiosk-print -f` prints `coin: N pulses -> PX`.
   If coins are miscounted, tune `pulse_gap_ms` / `debounce_ms`.
 
